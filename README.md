@@ -90,10 +90,55 @@ https://你的帳號.github.io/xforce-guide/
 
 ---
 
-## 五、顧問聯絡資訊
+## 五、追蹤顧客「停留最久的頁面區塊」設定教學
+
+本頁已內建 **區塊停留時間追蹤引擎（IntersectionObserver ＋ 分頁可見度計時）**，會精準記錄每位訪客在 7 大區塊（首頁主視覺／四大價位比較／政府補助與舊車拖吊／補助與配件互動試算器／升級邊界防後悔／座艙與核心規格／給長輩看的大字圖卡／顧問名片）的有效停留秒數、收合區展開次數與 LINE／電話點擊次數。
+
+### 方式 A：即時查看本機數據（免設定）
+- 在網址後方加上 `?stats=1`（例如 `https://paulione-ver.github.io/xforce-guide/?stats=1`），或點擊頁尾右下角的 **「📊 顧問停留數據」**，即可打開即時排行榜，查看目前停留最久的區塊與佔比。
+
+### 方式 B：跨裝置統計所有訪客（推薦，免費）
+打開 `index.html`，找到 `<script>` 頂端的 `ANALYTICS_CONFIG`，填入以下任一項並推送到 GitHub 即可：
+
+```js
+const ANALYTICS_CONFIG = {
+  ga4MeasurementId: 'G-XXXXXXXXXX', // 方案 1：Google Analytics 4（推薦）
+  clarityProjectId: '',             // 選填：Microsoft Clarity（免費熱點圖與瀏覽錄影）
+  webhookUrl: ''                    // 方案 2：Google Sheets Apps Script（自動寫入試算表）
+};
+```
+
+- **GA4 自動回報事件**：
+  - `top_section_summary`：訪客離開時回報停留最久的區塊（`top_section_name`、`top_dwell_seconds`、`selected_trim`）
+  - `section_dwell`：各區塊停留秒數（`section_name`、`dwell_seconds`、`is_top_section`）
+  - `accordion_expand`：收合抽屜展開紀錄（看顧客最想點開哪些細節）
+  - `cta_click`：各個 LINE / 電話 / 複製按鈕點擊次數
+
+- **免費 Google Sheets 自動記錄（Apps Script 範例）**：
+  1. 新增一份 Google 試算表 → 上方選單 **擴充功能 → Apps Script**，貼上以下程式碼並點選 **部署 → 新增部署 → 網頁應用程式（存取權限選「所有人」）**：
+  ```javascript
+  function doPost(e) {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(['時間', '裝置', '停留最久區塊', '最久秒數', '總停留秒數', '最後選定車型', '各區塊明細', '展開抽屜', 'CTA點擊']);
+    }
+    const d = JSON.parse(e.postData.contents);
+    sheet.appendRow([
+      d.timestamp, d.device, d.topSectionLabel, d.topSectionSec, d.sessionTotalSec,
+      d.selectedTrim, JSON.stringify(d.sections), JSON.stringify(d.drawersOpened), JSON.stringify(d.ctaClicks)
+    ]);
+    return ContentService.createTextOutput('ok');
+  }
+  ```
+  2. 把部署取得的 `https://script.google.com/macros/s/.../exec` 貼入 `ANALYTICS_CONFIG.webhookUrl`，推送更新後，每位顧客離開網頁就會自動寫入一列紀錄！
+
+---
+
+## 六、顧問聯絡資訊
 
 - **選車顧問**：董宸翔（DonDon 選車顧問）
 - **服務據點**：匯豐汽車股份有限公司 新莊營業所（新北市新莊區思源路 56 號）
 - **專線手機**：0983-014-626
 - **營業所市話**：(02) 2991-3338
 - **官方 LINE**：`@777mkmoa`
+- **正式上線網址**：https://paulione-ver.github.io/xforce-guide/
